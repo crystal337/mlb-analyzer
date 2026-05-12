@@ -1,0 +1,871 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>MLB Fantasy Analyzer 2026</title>
+<style>
+:root{
+  --bg:#08090c;--bg2:#0f1117;--bg3:#161a23;--bg4:#1c2130;--bg5:#222840;
+  --bd:rgba(255,255,255,0.06);--bd2:rgba(255,255,255,0.12);--bd3:rgba(255,255,255,0.20);
+  --tx:#dde1ee;--tx2:#7a8099;--tx3:#3e4560;
+  --bl:#3b82f6;--bl2:#60a5fa;
+  --gr:#22c55e;--gr2:#4ade80;
+  --re:#ef4444;--am:#f59e0b;--te:#14b8a6;--pu:#a855f7;
+  --r:9px;--rl:13px;
+  --c0:#60a5fa;--c1:#f472b6;--c2:#34d399;--c3:#fbbf24;--c4:#a78bfa;--c5:#fb7185;
+}
+*{box-sizing:border-box;margin:0;padding:0}html{font-size:14px}
+body{background:var(--bg);color:var(--tx);font-family:'SF Pro Text',-apple-system,'Helvetica Neue',Arial,sans-serif;min-height:100vh;line-height:1.55}
+.shell{max-width:1060px;margin:0 auto;padding:2rem 1.2rem 5rem}
+
+/* HEADER */
+.hdr{margin-bottom:1.6rem}
+.logo-row{display:flex;align-items:center;gap:10px;margin-bottom:4px}
+.logo{width:36px;height:36px;border-radius:8px;background:linear-gradient(135deg,#3b82f6,#14b8a6);display:flex;align-items:center;justify-content:center;font-size:17px;flex-shrink:0}
+.site-title{font-size:19px;font-weight:650;letter-spacing:-.4px}
+.site-sub{font-size:11px;color:var(--tx2)}
+.league-chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}
+.chip{font-size:10px;padding:2px 7px;border-radius:20px;background:var(--bg4);border:.5px solid var(--bd2);color:var(--tx2)}
+.chip.cat{background:rgba(59,130,246,.1);border-color:rgba(59,130,246,.22);color:var(--bl2)}
+.src-row{display:flex;gap:4px;flex-wrap:wrap;margin-top:6px}
+.sbadge{font-size:9px;padding:2px 6px;border-radius:4px;font-weight:600;letter-spacing:.3px}
+.sbadge.live{background:rgba(34,197,94,.1);color:var(--gr2);border:.5px solid rgba(34,197,94,.22)}
+.sbadge.mlb{background:rgba(0,45,114,.35);color:#7ab4ff;border:.5px solid rgba(0,45,114,.55)}
+.sbadge.sav{background:rgba(20,184,166,.1);color:#2dd4bf;border:.5px solid rgba(20,184,166,.22)}
+.sbadge.calc{background:rgba(168,85,247,.1);color:#c084fc;border:.5px solid rgba(168,85,247,.22)}
+
+/* TABS */
+.tabs{display:flex;gap:2px;background:var(--bg2);border-radius:var(--r);padding:3px;margin-bottom:1.2rem;width:fit-content}
+.tab{font-size:11px;padding:5px 14px;cursor:pointer;border:none;background:none;color:var(--tx2);border-radius:6px;transition:all .15s;font-weight:500;font-family:inherit}
+.tab.active{background:var(--bg4);color:var(--tx);box-shadow:0 1px 4px rgba(0,0,0,.5)}
+.tab:hover:not(.active){color:var(--tx);background:var(--bg3)}
+
+/* INPUTS */
+.srow{display:flex;gap:6px;margin-bottom:1rem;flex-wrap:wrap}
+.srow input,.srow select{background:var(--bg2);border:1px solid var(--bd);color:var(--tx);border-radius:var(--r);padding:8px 11px;font-size:12px;outline:none;transition:border-color .15s;font-family:inherit}
+.srow input{flex:1;min-width:200px}
+.srow input::placeholder{color:var(--tx3)}
+.srow input:focus,.srow select:focus{border-color:var(--bl)}
+.srow select{color:var(--tx2);min-width:72px;cursor:pointer}
+.srow select option{background:var(--bg2)}
+.btn{background:var(--bl);color:#fff;border:none;padding:7px 14px;border-radius:var(--r);font-size:11px;font-weight:600;cursor:pointer;transition:all .15s;white-space:nowrap;font-family:inherit}
+.btn:hover{background:var(--bl2);transform:translateY(-1px)}.btn:active{transform:translateY(0)}
+.btn.sec{background:var(--bg3);color:var(--tx2);border:1px solid var(--bd)}.btn.sec:hover{color:var(--tx);background:var(--bg4)}
+.btn.del{background:rgba(239,68,68,.1);color:#f87171;border:1px solid rgba(239,68,68,.18)}.btn.del:hover{background:rgba(239,68,68,.18)}
+
+/* STATES */
+.loading{display:flex;align-items:center;gap:10px;color:var(--tx2);font-size:12px;padding:2rem 0}
+.spin{width:15px;height:15px;border:2px solid var(--bd2);border-top-color:var(--bl);border-radius:50%;animation:spin .7s linear infinite;flex-shrink:0}
+@keyframes spin{to{transform:rotate(360deg)}}
+.plog{background:var(--bg3);border:1px solid var(--bd);border-radius:var(--r);padding:9px 12px;font-size:10px;color:var(--tx2);margin-bottom:10px;font-family:'SF Mono',monospace;line-height:1.9}
+.plog .step{display:flex;gap:7px;align-items:center}
+.plog .step.done{color:var(--gr2)}.plog .step.act{color:var(--tx)}.plog .step.pend{color:var(--tx3)}.plog .step.warn{color:var(--am)}
+.err{background:rgba(239,68,68,.07);border:1px solid rgba(239,68,68,.18);border-radius:var(--r);padding:12px 14px;font-size:11px;color:#f87171;line-height:1.7}
+.empty{text-align:center;padding:3rem 1rem;color:var(--tx3);font-size:12px}
+.empty .ic{font-size:34px;margin-bottom:9px;opacity:.35}
+
+/* PLAYER CARD */
+.pcard{background:var(--bg2);border:1px solid var(--bd);border-radius:var(--rl);padding:1.2rem;margin-bottom:11px}
+.pcard:hover{border-color:var(--bd2)}
+.phdr{display:flex;align-items:flex-start;gap:12px;margin-bottom:1rem}
+.ava{width:44px;height:44px;border-radius:10px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;letter-spacing:-1px}
+.ava.p{background:rgba(168,85,247,.16);color:#c084fc}.ava.b{background:rgba(20,184,166,.16);color:#2dd4bf}
+.pinfo{flex:1}
+.pname{font-size:16px;font-weight:650;letter-spacing:-.3px;display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+.pmeta{font-size:10px;color:var(--tx2);margin-top:3px;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.pbadge{font-size:9px;font-weight:700;padding:2px 5px;border-radius:4px;letter-spacing:.5px}
+.pbadge.p{background:rgba(168,85,247,.14);color:#c084fc;border:.5px solid rgba(168,85,247,.28)}
+.pbadge.b{background:rgba(20,184,166,.14);color:#2dd4bf;border:.5px solid rgba(20,184,166,.28)}
+.scw{text-align:right;flex-shrink:0}
+.scn{font-size:36px;font-weight:700;line-height:1;letter-spacing:-1.5px}
+.scn.elite{color:var(--gr2)}.scn.solid{color:#86efac}.scn.avg{color:var(--am)}.scn.below{color:#fb923c}.scn.poor{color:var(--re)}
+.sctier{font-size:9px;color:var(--tx2);margin-top:2px;letter-spacing:.5px;font-weight:600;text-transform:uppercase}
+
+/* SCORE BARS */
+.sbars{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:6px;margin-bottom:1rem}
+.sbar{background:var(--bg3);border-radius:7px;padding:8px 10px}
+.sb-l{font-size:9px;color:var(--tx3);margin-bottom:4px;font-weight:600;letter-spacing:.4px}
+.sb-t{background:var(--bg4);border-radius:3px;height:4px;overflow:hidden}
+.sb-f{height:100%;border-radius:3px;transition:width .8s ease}
+.sb-v{font-size:11px;font-weight:600;margin-top:4px}
+
+/* STAT GRID */
+.sec{font-size:9px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:var(--tx3);margin:.8rem 0 5px;padding-bottom:4px;border-bottom:1px solid var(--bd);display:flex;align-items:center;gap:5px}
+.sec .src{font-size:9px;font-weight:400;color:var(--tx3)}
+.sgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(90px,1fr));gap:5px;margin-bottom:.4rem}
+.sc{background:var(--bg3);border-radius:6px;padding:6px 8px;border:.5px solid transparent;position:relative}
+.sc.good{border-color:rgba(34,197,94,.2);background:rgba(34,197,94,.04)}
+.sc.warn{border-color:rgba(239,68,68,.16);background:rgba(239,68,68,.04)}
+.sc.neut{border-color:rgba(245,158,11,.18)}
+.sc.calc::after{content:'calc';position:absolute;top:2px;right:4px;font-size:7px;color:var(--pu);opacity:.8;font-weight:700}
+.sl{font-size:9px;color:var(--tx3);margin-bottom:1px;font-weight:500}
+.sv{font-size:13px;font-weight:600}
+.sv.good{color:var(--gr2)}.sv.warn{color:#f87171}.sv.neut{color:var(--am)}
+
+/* POSITION TABLE */
+.pos-table{width:100%;border-collapse:collapse;font-size:10px;margin-top:3px}
+.pos-table th{text-align:left;padding:4px 7px;color:var(--tx3);font-weight:600;font-size:9px;text-transform:uppercase;letter-spacing:.5px;border-bottom:1px solid var(--bd)}
+.pos-table td{padding:4px 7px;border-bottom:.5px solid var(--bd);color:var(--tx)}
+.pos-table tr:last-child td{border-bottom:none}
+.pos-table .prim{color:var(--bl2);font-weight:600}
+
+/* GAME LOG */
+.game-log{width:100%;border-collapse:collapse;font-size:10px;margin-top:3px}
+.game-log th{text-align:center;padding:4px 5px;color:var(--tx3);font-size:9px;font-weight:600;text-transform:uppercase;letter-spacing:.4px;border-bottom:1px solid var(--bd)}
+.game-log th:first-child{text-align:left}
+.game-log td{padding:4px 5px;border-bottom:.5px solid var(--bd);text-align:center}
+.game-log td:first-child{text-align:left;color:var(--tx2)}
+.game-log tr:last-child td{border-bottom:none}
+.qs-y{color:var(--gr2);font-weight:700}.qs-n{color:var(--tx3)}
+.ph{color:var(--am)}.po{color:var(--gr2)}
+
+/* INSIGHT */
+.ins-wrap{margin-top:.8rem}
+.ins-title{font-size:9px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:var(--tx3);margin-bottom:6px;padding-bottom:4px;border-bottom:1px solid var(--bd)}
+.ins-block{background:var(--bg3);border-radius:var(--r);padding:10px 12px;font-size:11px;color:var(--tx2);line-height:1.7;border-left:3px solid var(--bl);margin-bottom:5px}
+.ins-block strong{color:var(--tx)}
+.tag{display:inline-block;font-size:8px;font-weight:700;padding:1px 5px;border-radius:3px;margin-right:4px;vertical-align:middle;letter-spacing:.3px}
+.tag.str{background:rgba(34,197,94,.15);color:var(--gr2)}
+.tag.ris{background:rgba(239,68,68,.12);color:#f87171}
+.tag.reg{background:rgba(245,158,11,.12);color:var(--am)}
+.tag.key{background:rgba(59,130,246,.12);color:var(--bl2)}
+
+/* ═══ COMPARE SECTION ═══ */
+.cslots{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:.8rem}
+.slot{background:var(--bg2);border:1px dashed var(--bd2);border-radius:var(--rl);padding:10px 12px;cursor:pointer;transition:all .15s;min-height:56px;display:flex;align-items:center;gap:8px;font-size:11px;color:var(--tx3)}
+.slot:hover{border-color:var(--bl);color:var(--tx2)}
+.slot.filled{border-style:solid;cursor:default;color:var(--tx)}
+.slot-name{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.slot-sub{font-size:10px;color:var(--tx2);margin-top:1px}
+.slot-swatch{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+
+/* COMPARE VIEW TABS */
+.cview-tabs{display:flex;gap:2px;background:var(--bg3);border-radius:6px;padding:3px;margin-bottom:1rem;width:fit-content}
+.cview-tab{font-size:11px;padding:5px 14px;cursor:pointer;border:none;background:none;color:var(--tx2);border-radius:5px;font-weight:500;font-family:inherit;transition:all .15s}
+.cview-tab.active{background:var(--bg4);color:var(--tx)}
+.cview-tab:hover:not(.active){color:var(--tx);background:var(--bg4)}
+
+/* COMPARE TABLE */
+.cheader{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:1rem}
+.chcard{background:var(--bg2);border:1px solid var(--bd);border-radius:var(--rl);padding:.8rem 1rem;flex:1;min-width:140px}
+.chcard .chname{font-size:13px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chcard .chmeta{font-size:10px;color:var(--tx2);margin-top:2px}
+.chcard .chscore{font-size:22px;font-weight:700;margin-top:6px}
+.ctable-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.ctable{border-collapse:collapse;font-size:11px;min-width:100%}
+.ctable th{text-align:left;padding:7px 10px;font-size:9px;font-weight:600;color:var(--tx2);border-bottom:1px solid var(--bd);text-transform:uppercase;letter-spacing:.5px;background:var(--bg3);white-space:nowrap;position:sticky;top:0}
+.ctable th.sn-h{position:sticky;left:0;z-index:2;min-width:120px}
+.ctable th:not(.sn-h){text-align:center;min-width:80px}
+.ctable td{padding:6px 10px;border-bottom:.5px solid var(--bd);white-space:nowrap}
+.ctable td:not(:first-child){text-align:center;font-weight:500}
+.ctable tr:last-child td{border-bottom:none}
+.ctable .sn{color:var(--tx2);font-size:10px;font-weight:500;position:sticky;left:0;background:var(--bg2);z-index:1}
+.ctable td.better{font-weight:700}.ctable td.worse{opacity:.55}
+.ctable .secrow td{background:var(--bg3);font-size:9px;font-weight:700;letter-spacing:.8px;color:var(--tx3);text-transform:uppercase;padding:3px 10px}
+.ctable .secrow td:first-child{position:sticky;left:0;z-index:1}
+
+/* ═══ BAR CHART ═══ */
+.chart-wrap{padding:.5rem 0}
+.chart-section{margin-bottom:1.4rem}
+.chart-sec-title{font-size:9px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:var(--tx3);margin-bottom:8px;padding-bottom:4px;border-bottom:1px solid var(--bd)}
+.bar-row{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.bar-label{font-size:10px;color:var(--tx2);width:72px;flex-shrink:0;text-align:right;font-weight:500}
+.bar-area{flex:1;position:relative;height:22px}
+.bar-track{position:absolute;top:7px;left:0;right:0;height:8px;background:var(--bg3);border-radius:4px;overflow:visible}
+.bar-zone-bad{position:absolute;left:0;top:0;height:100%;background:rgba(239,68,68,.15);border-radius:4px 0 0 4px}
+.bar-zone-avg{position:absolute;height:100%;background:rgba(245,158,11,.1)}
+.bar-zone-good{position:absolute;height:100%;background:rgba(34,197,94,.12);border-radius:0 4px 4px 0}
+.bar-mid{position:absolute;top:-2px;bottom:-2px;width:1px;background:var(--bd2);left:50%}
+.bar-marker{position:absolute;top:-4px;width:16px;height:16px;border-radius:50%;border:2px solid var(--bg);transform:translateX(-50%);z-index:2;cursor:default;transition:left .5s ease;display:flex;align-items:center;justify-content:center;font-size:7px;font-weight:700;color:#000}
+.bar-marker:hover .bar-tooltip{display:block}
+.bar-tooltip{display:none;position:absolute;bottom:22px;left:50%;transform:translateX(-50%);background:var(--bg4);border:1px solid var(--bd2);border-radius:5px;padding:4px 8px;font-size:10px;color:var(--tx);white-space:nowrap;z-index:10;pointer-events:none}
+.bar-pct-labels{display:flex;justify-content:space-between;font-size:8px;color:var(--tx3);margin-top:2px;padding:0 2px}
+.chart-legend{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:1rem;font-size:10px;color:var(--tx2)}
+.legend-item{display:flex;align-items:center;gap:5px}
+.legend-dot{width:10px;height:10px;border-radius:50%}
+
+/* CALC LEGEND */
+.calc-note{font-size:9px;color:var(--tx3);margin-top:6px;display:flex;align-items:center;gap:4px}
+.calc-dot{width:6px;height:6px;border-radius:50%;background:var(--pu);flex-shrink:0}
+
+@media(max-width:700px){
+  .cslots{grid-template-columns:repeat(2,1fr)}
+  .sbars{grid-template-columns:repeat(2,1fr)}
+  .sgrid{grid-template-columns:repeat(3,1fr)}
+  .cheader{flex-direction:column}
+}
+@media(max-width:480px){
+  .cslots{grid-template-columns:1fr 1fr}
+  .bar-label{width:56px;font-size:9px}
+}
+</style>
+</head>
+<body>
+<div class="shell">
+
+<header class="hdr">
+  <div class="logo-row">
+    <div class="logo">⚾</div>
+    <div class="site-title">MLB Fantasy Analyzer 2026</div>
+  </div>
+  <div class="site-sub">Live stats · MLB Stats API + Baseball Savant · Compare up to 6 players · Multi-year</div>
+  <div class="league-chips">
+    <span class="chip">Your League</span>
+    <span class="chip cat">HR</span><span class="chip cat">RBI</span><span class="chip cat">BB</span>
+    <span class="chip cat">OBP</span><span class="chip cat">SLG</span><span class="chip cat">NSB</span>
+    <span class="chip cat">QS</span><span class="chip cat">NSVH</span>
+    <span class="chip cat">K/9</span><span class="chip cat">ERA</span><span class="chip cat">WHIP</span>
+    <span class="chip">≥35 IP/wk</span>
+  </div>
+  <div class="src-row">
+    <span class="sbadge live">● LIVE 2026</span>
+    <span class="sbadge mlb">MLB Stats API</span>
+    <span class="sbadge sav">Baseball Savant</span>
+    <span class="sbadge calc">calc: FIP · xFIP · BABIP · wOBA · K% · LOB% · GB%</span>
+  </div>
+</header>
+
+<div class="tabs">
+  <button class="tab active" onclick="switchTab('search')">Search Player</button>
+  <button class="tab" onclick="switchTab('compare')">Compare Players</button>
+</div>
+
+<!-- SEARCH TAB -->
+<div id="tab-search">
+  <div class="srow">
+    <input type="text" id="si" placeholder="Player name — e.g. Paul Skenes, Shohei Ohtani, Corbin Burnes…" onkeydown="if(event.key==='Enter')doSearch()"/>
+    <select id="st"><option value="auto">Auto</option><option value="batter">Batter</option><option value="pitcher">Pitcher</option></select>
+    <select id="sy">
+      <option value="2026" selected>2026</option><option value="2025">2025</option>
+      <option value="2024">2024</option><option value="2023">2023</option>
+      <option value="2022">2022</option><option value="2021">2021</option>
+    </select>
+    <button class="btn" onclick="doSearch()">Search</button>
+  </div>
+  <div id="sr"><div class="empty"><div class="ic">🔍</div>Search any MLB player — live data from MLB API + Baseball Savant</div></div>
+</div>
+
+<!-- COMPARE TAB -->
+<div id="tab-compare" style="display:none">
+  <div class="cslots" id="cslots-grid"></div>
+  <div class="srow" id="slot-row" style="display:none">
+    <input type="text" id="slot-input" placeholder="Search player to add…" onkeydown="if(event.key==='Enter')doSlotSearch()"/>
+    <select id="slot-type"><option value="auto">Auto</option><option value="batter">Batter</option><option value="pitcher">Pitcher</option></select>
+    <select id="slot-year">
+      <option value="2026" selected>2026</option><option value="2025">2025</option>
+      <option value="2024">2024</option><option value="2023">2023</option>
+      <option value="2022">2022</option><option value="2021">2021</option>
+    </select>
+    <button class="btn" onclick="doSlotSearch()">Add</button>
+    <button class="btn sec" onclick="closeSlot()">Cancel</button>
+  </div>
+  <div id="compare-area">
+    <div class="empty"><div class="ic">⚖️</div>Add 2–6 players above to compare</div>
+  </div>
+</div>
+
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════
+// CONSTANTS
+// ═══════════════════════════════════════════════════════
+const PROXY='https://corsproxy.io/?';
+const MLB='https://statsapi.mlb.com/api/v1';
+const SAV='https://baseballsavant.mlb.com';
+const FIP_C=3.17, LG_HR_FB=0.107;
+const W={bb:0.690,hbp:0.722,s1:0.884,s2:1.254,s3:1.585,hr:2.048};
+
+// Player slot colors
+const SLOT_COLORS=['#60a5fa','#f472b6','#34d399','#fbbf24','#a78bfa','#fb7185'];
+const SLOT_BG=['rgba(96,165,250,.15)','rgba(244,114,182,.15)','rgba(52,211,153,.15)','rgba(251,191,36,.15)','rgba(167,139,250,.15)','rgba(251,113,133,.15)'];
+
+// League percentile baselines (MLB 2024/25 qualified batters/starters)
+const PCT = {
+  batter:{
+    homeRuns:      {p5:2,  p25:8,   p50:16,  p75:27,  p95:40,  hi:true},
+    obp:           {p5:.278,p25:.305,p50:.320,p75:.348,p95:.388,hi:true},
+    slg:           {p5:.335,p25:.383,p50:.413,p75:.460,p95:.528,hi:true},
+    iso:           {p5:.080,p25:.123,p50:.158,p75:.204,p95:.264,hi:true,c:true},
+    woba:          {p5:.274,p25:.303,p50:.318,p75:.354,p95:.393,hi:true,c:true},
+    xwoba:         {p5:.274,p25:.303,p50:.318,p75:.354,p95:.393,hi:true},
+    k_pct:         {p5:13,  p25:17,  p50:21,  p75:25.5,p95:30,  hi:false},
+    bb_pct:        {p5:4,   p25:6.5, p50:8.5, p75:11.5,p95:15.5,hi:true,c:true},
+    babip:         {p5:.250,p25:.272,p50:.293,p75:.320,p95:.355,hi:true,c:true},
+    exit_velocity_avg:{p5:83,p25:87,p50:89.5,p75:92,p95:95,hi:true},
+    hard_hit_percent: {p5:24,p25:34,p50:40,  p75:46,  p95:53,  hi:true},
+    barrel_batted_rate:{p5:2,p25:5.5,p50:8.5,p75:13,  p95:18.5,hi:true},
+    sprint_speed:  {p5:23.8,p25:26.5,p50:27.8,p75:29.0,p95:30.5,hi:true},
+    nsb:           {p5:-3, p25:0,   p50:4,   p75:14,  p95:32,  hi:true,c:true},
+  },
+  pitcher:{
+    era:    {p5:6.0,p25:4.6,p50:4.0,p75:3.3,p95:2.5,hi:false},
+    whip:   {p5:1.56,p25:1.35,p50:1.24,p75:1.10,p95:.95,hi:false},
+    strikeoutsPer9Inn:{p5:5.5,p25:7.5,p50:9.0,p75:10.5,p95:12.5,hi:true},
+    fip:    {p5:5.5,p25:4.5,p50:3.9,p75:3.3,p95:2.6,hi:false,c:true},
+    xfip:   {p5:5.5,p25:4.5,p50:3.9,p75:3.3,p95:2.6,hi:false,c:true},
+    xera:   {p5:5.4,p25:4.4,p50:3.8,p75:3.2,p95:2.5,hi:false},
+    k_pct:  {p5:14, p25:19, p50:22, p75:26,  p95:31,  hi:true, c:true},
+    bb_pct: {p5:12, p25:9,  p50:7.5,p75:6,   p95:4,   hi:false,c:true},
+    kbb_pct:{p5:2,  p25:8,  p50:13, p75:18,  p95:24,  hi:true, c:true},
+    babip:  {p5:.340,p25:.311,p50:.296,p75:.280,p95:.255,hi:false,c:true},
+    gb_pct: {p5:30, p25:38, p50:44, p75:50,  p95:57,  hi:true, c:true},
+    lob_pct:{p5:60, p25:68, p50:73, p75:78,  p95:84,  hi:true, c:true},
+    stuff_plus:{p5:78,p25:91,p50:100,p75:110,p95:124,hi:true},
+  }
+};
+
+// ═══════════════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════════════
+const MAX_SLOTS=6;
+let slots=Array(MAX_SLOTS).fill(null); // each slot: {player data object} or null
+let activeSlot=null;
+let compareView='table'; // 'table' | 'chart'
+
+// ═══════════════════════════════════════════════════════
+// UTILS
+// ═══════════════════════════════════════════════════════
+function switchTab(t){['search','compare'].forEach((n,i)=>{document.querySelectorAll('.tab')[i].classList.toggle('active',n===t);document.getElementById('tab-'+n).style.display=n===t?'':'none';});}
+function ini(s){return(s||'??').split(' ').map(w=>w[0]||'').join('').toUpperCase().slice(0,2)}
+function nv(v){const x=parseFloat(v);return isNaN(x)?null:x}
+function fmt(v,d=3){if(v===null||v===undefined||v===''||v==='null'||v==='-')return'—';const n=parseFloat(v);if(isNaN(n))return'—';return d===0?Math.round(n).toString():n.toFixed(d)}
+function fmtP(v,d=1){const n=nv(v);return n===null?'—':n.toFixed(d)+'%'}
+function fmtIP(v){if(v===null||v===undefined)return'—';const n=nv(v);if(n===null)return'—';const f=Math.floor(n),r=Math.round((n-f)*10);return r===0?`${f}.0`:`${f}.${r}`;}
+function scClass(s){return s>=85?'elite':s>=72?'solid':s>=55?'avg':s>=40?'below':'poor'}
+function barCol(s){return s>=80?'#22c55e':s>=65?'#86efac':s>=48?'#f59e0b':s>=32?'#fb923c':'#ef4444'}
+function getTier(s){return s>=88?'Elite':s>=76?'Solid':s>=62?'Above Average':s>=50?'Average':s>=38?'Below Average':'Streaming'}
+function filledSlots(){return slots.filter(s=>s!==null)}
+
+// ═══════════════════════════════════════════════════════
+// STAT QUALITY
+// ═══════════════════════════════════════════════════════
+function sq(key,val,type){
+  const v=nv(val);if(v===null)return'';const p=type==='pitcher',b=type==='batter';
+  switch(key){
+    case'era':return p?(v<=2.9?'good':v<=3.7?'':v<=4.7?'neut':'warn'):'';
+    case'whip':return p?(v<=1.02?'good':v<=1.18?'':v<=1.38?'neut':'warn'):'';
+    case'fip':case'xfip':return p?(v<=3.0?'good':v<=3.8?'':v<=4.7?'neut':'warn'):'';
+    case'xera':return p?(v<=3.0?'good':v<=3.8?'':v<=4.7?'neut':'warn'):'';
+    case'obp':return b?(v>=.385?'good':v>=.345?'':v<.295?'warn':''):'';
+    case'slg':return b?(v>=.525?'good':v>=.455?'':v<.375?'warn':''):'';
+    case'woba':case'xwoba':return b?(v>=.375?'good':v>=.335?'':v<.285?'warn':''):'';
+    case'iso':return b?(v>=.230?'good':v>=.165?'':v<.095?'warn':''):'';
+    case'babip':if(p)return v<=.260?'good':v>=.345?'warn':'';return v>=.360?'neut':v<=.250?'neut':'';
+    case'k_pct':return p?(v>=30?'good':v>=24?'':v<=17?'warn':''):(v>=30?'warn':v>=25?'neut':'');
+    case'bb_pct':return p?(v<=5?'good':v<=8?'':v>=13?'warn':''):(v>=15?'good':v>=10?'':v<=5?'warn':'');
+    case'kbb':return p?(v>=22?'good':v>=15?'':v<=8?'warn':''):'';
+    case'stuff_plus':case'loc_plus':case'pit_plus':return p?(v>=116?'good':v>=106?'':v<88?'warn':''):'';
+    case'barrel':return b?(v>=14?'good':v>=8?'':v<4?'warn':''):'';
+    case'hh':return b?(v>=51?'good':v>=43?'':v<32?'warn':''):'';
+    case'ev':return b?(v>=93?'good':v>=89?'':v<85?'warn':''):'';
+    case'k9':return p?(v>=12?'good':v>=10?'':v<=7?'warn':''):'';
+    case'lob':return p?(v>=79?'good':v>=72?'':v<=65?'warn':''):'';
+    case'gb':return p?(v>=50?'good':v>=42?'':v<=35?'warn':''):'';
+    case'hr9':return p?(v<=.65?'good':v<=1.1?'':v>=1.6?'warn':''):'';
+    case'bb9':return p?(v<=2.0?'good':v<=2.8?'':v>=4.0?'warn':''):'';
+    case'wrc':return b?(v>=140?'good':v>=120?'':v<80?'warn':''):'';
+    default:return'';
+  }
+}
+function sc(lbl,val,key,type,fmtFn,isCalc=false){
+  const q=sq(key,val,type);const disp=typeof fmtFn==='function'?fmtFn(val):fmt(val,fmtFn);
+  return`<div class="sc ${q}${isCalc?' calc':''}"><div class="sl">${lbl}</div><div class="sv ${q}">${disp}</div></div>`;
+}
+
+// ═══════════════════════════════════════════════════════
+// CALCULATED STATS
+// ═══════════════════════════════════════════════════════
+function calcPitcherStats(s){
+  const ip=nv(s.inningsPitched),hr=nv(s.homeRuns),bb=nv(s.baseOnBalls),
+        k=nv(s.strikeOuts),hbp=nv(s.hitBatsmen)||0,
+        h=nv(s.hits),r=nv(s.runs),go=nv(s.groundOuts),ao=nv(s.airOuts),
+        tbf=nv(s.battersFaced),sv=nv(s.saves)||0,hld=nv(s.holds)||0,bs=nv(s.blownSaves)||0;
+  const out={};
+  if(ip>0&&hr!==null&&bb!==null&&k!==null) out.fip=(13*hr+3*(bb+hbp)-2*k)/ip+FIP_C;
+  if(ip>0&&ao!==null&&bb!==null&&k!==null){const fb=ao*.75;out.xfip=(13*(fb*LG_HR_FB)+3*(bb+hbp)-2*k)/ip+FIP_C;}
+  if(h!==null&&hr!==null&&k!==null&&go!==null&&ao!==null){const d=(h-hr)+k+go+ao;if(d>0)out.babip=(h-hr)/d;}
+  if(tbf&&tbf>0){if(k!==null)out.k_pct=k/tbf*100;if(bb!==null)out.bb_pct=bb/tbf*100;if(k!==null&&bb!==null)out.kbb_pct=(k-bb)/tbf*100;}
+  if(go!==null&&ao!==null&&(go+ao)>0)out.gb_pct=go/(go+ao)*100;
+  if(h!==null&&bb!==null&&r!==null&&hr!==null){const num=h+bb+hbp-r,den=h+bb+hbp-1.4*hr;if(den>.1)out.lob_pct=num/den*100;}
+  out.nsvh=sv+hld-bs;
+  return out;
+}
+function calcBatterStats(s){
+  const ab=nv(s.atBats),h=nv(s.hits),hr=nv(s.homeRuns),
+        bb=nv(s.baseOnBalls),k=nv(s.strikeOuts),sb=nv(s.stolenBases),cs=nv(s.caughtStealing),
+        sf=nv(s.sacFlies)||0,hbp=nv(s.hitByPitch)||0,
+        d2=nv(s.doubles)||0,d3=nv(s.triples)||0,
+        slg=nv(s.sluggingPercentage||s.slg),avg=nv(s.avg||s.battingAverage),
+        pa=nv(s.plateAppearances),ibb=nv(s.intentionalWalks)||0;
+  const out={};
+  if(sb!==null&&cs!==null)out.nsb=sb-cs;
+  if(slg!==null&&avg!==null)out.iso=slg-avg;
+  if(h!==null&&hr!==null&&ab!==null&&k!==null){const d=ab-k-hr+sf;if(d>0)out.babip=(h-hr)/d;}
+  if(h!==null&&hr!==null&&ab!==null&&bb!==null){const s1=h-d2-d3-hr,ubb=bb-ibb,d=ab+bb-ibb+sf+hbp;if(d>5)out.woba=(W.bb*ubb+W.hbp*hbp+W.s1*s1+W.s2*d2+W.s3*d3+W.hr*hr)/d;}
+  if(pa>0){if(k!==null)out.k_pct=k/pa*100;if(bb!==null)out.bb_pct=bb/pa*100;}
+  return out;
+}
+
+// ═══════════════════════════════════════════════════════
+// FETCH HELPERS
+// ═══════════════════════════════════════════════════════
+async function jfetch(url,proxy=false){const u=proxy?PROXY+encodeURIComponent(url):url;const r=await fetch(u,{headers:{'Accept':'application/json','User-Agent':'Mozilla/5.0'}});if(!r.ok)throw new Error('HTTP '+r.status);return r.json();}
+async function tfetch(url){try{const r=await fetch(PROXY+encodeURIComponent(url));if(r.ok)return r.text();}catch{}const r2=await fetch(url);if(r2.ok)return r2.text();throw new Error('fetch failed');}
+async function mlbF(url){try{return await jfetch(url);}catch{return await jfetch(url,true);}}
+function parseCSV(text){const lines=text.trim().split('\n');if(lines.length<2)return[];const hdr=splitCSV(lines[0]).map(h=>h.replace(/"/g,'').trim());return lines.slice(1).map(line=>{const cols=splitCSV(line);const r={};hdr.forEach((h,i)=>r[h]=(cols[i]||'').replace(/"/g,'').trim());return r;});}
+function splitCSV(line){const r=[];let cur='';let q=false;for(const c of line){if(c==='"'){q=!q;continue;}if(c===','&&!q){r.push(cur);cur='';continue;}cur+=c;}r.push(cur);return r;}
+async function findPlayer(name){const url=`${MLB}/people/search?names=${encodeURIComponent(name)}&sportId=1`;const data=await mlbF(url);const ppl=data.people||[];if(!ppl.length)throw new Error(`No player found: "${name}"`);return ppl.sort((a,b)=>((b.active?1:0)-(a.active?1:0))||((b.currentAge||0)-(a.currentAge||0)))[0];}
+async function getSeasonStats(id,group,season){try{const data=await mlbF(`${MLB}/people/${id}/stats?stats=season&group=${group}&season=${season}&sportId=1`);return data?.stats?.[0]?.splits?.[0]?.stat||null;}catch{return null;}}
+async function getFieldingStats(id,season){try{const data=await mlbF(`${MLB}/people/${id}/stats?stats=season&group=fielding&season=${season}&sportId=1`);return data?.stats?.[0]?.splits||[];}catch{return[];}}
+async function getGameLog(id,group,season,limit=7){try{const data=await mlbF(`${MLB}/people/${id}/stats?stats=gameLog&group=${group}&season=${season}&sportId=1`);return(data?.stats?.[0]?.splits||[]).slice(-limit).reverse();}catch{return[];}}
+async function savBatter(id,season){const url=`${SAV}/leaderboard/custom?year=${season}&type=batter&filter=&sort=4&sortDir=desc&min=1&selections=xba,xslg,xwoba,xobp,xiso,woba,exit_velocity_avg,launch_angle_avg,barrel_batted_rate,hard_hit_percent,sprint_speed,k_percent,bb_percent,babip&chart=false&csv=true`;try{const rows=parseCSV(await tfetch(url));return rows.find(r=>String(r.player_id||r.xMLBAMID||'')===String(id))||null;}catch{return null;}}
+async function savPitchPlus(id,season){try{const rows=parseCSV(await tfetch(`${SAV}/leaderboard/pitching-plus?year=${season}&csv=true`));return rows.find(r=>String(r.pitcher_id||r.player_id||'')===String(id))||null;}catch{return null;}}
+async function savPitchAdv(id,season){const url=`${SAV}/leaderboard/custom?year=${season}&type=pitcher&filter=&sort=4&sortDir=desc&min=1&selections=p_era,p_whip,p_k_percent,p_walk_percent,xera,p_k_per_9,p_bb_per_9,p_hr_per_9,p_babip,p_lob_percent,gb_rate,fip,xfip&chart=false&csv=true`;try{const rows=parseCSV(await tfetch(url));return rows.find(r=>String(r.player_id||r.pitcher_id||'')===String(id))||null;}catch{return null;}}
+
+// ═══════════════════════════════════════════════════════
+// SCORING ENGINE
+// ═══════════════════════════════════════════════════════
+function ro(v,bad,med,good,el){const x=nv(v);if(x===null)return null;if(x>=el)return Math.min(99,95);if(x>=good)return 75+(x-good)/(el-good)*20;if(x>=med)return 50+(x-med)/(good-med)*25;if(x>=bad)return 25+(x-bad)/(med-bad)*25;return Math.max(2,25*(Math.max(0,x)/Math.abs(bad)));}
+function ri(v,g,m,b,aw){const x=nv(v);if(x===null)return null;if(x<=g)return 95;if(x<=m)return 75-(x-g)/(m-g)*25;if(x<=b)return 50-(x-m)/(b-m)*25;if(x<=aw)return 25-(x-b)/(aw-b)*25;return 2;}
+function wt(pairs){const v=pairs.filter(([s])=>s!==null&&!isNaN(s));const tot=v.reduce((a,[,w])=>a+w,0);if(!tot)return null;return v.reduce((a,[s,w])=>a+s*w,0)/tot;}
+
+function scoreBatter(S){
+  const power=wt([[ro(S.homeRuns,5,15,30,48),.28],[ro(S.slg||S.sluggingPercentage,.345,.415,.495,.600),.24],[ro(S.iso,.085,.140,.215,.300),.20],[ro(S.barrel_batted_rate,3,7,13,20),.15],[ro(S.hard_hit_percent,27,37,47,57),.13]]);
+  const obp_bb=wt([[ro(S.obp,.285,.322,.362,.420),.42],[ro(S.baseOnBalls,7,20,45,80),.32],[ro(S.bb_pct,3.5,7,11.5,18),.26]]);
+  const speed=wt([[ro(S.nsb,-8,-1,14,35),.50],[ro(S.stolenBases,0,3,13,40),.30],[ro(S.sprint_speed,23.5,26.8,28.8,31),.20]]);
+  const truev=wt([[ro(S.xwoba||S.xwOBA,.272,.305,.355,.430),.45],[ro(S.woba||S.wOBA,.272,.305,.355,.430),.28],[ro(S.wRC_plus||S.wrc_plus,62,85,115,160),.27]]);
+  const bab_s=(()=>{const b=nv(S.babip);return b===null?null:b>=.275&&b<=.360?70:b<.255?40:b>.390?38:55})();
+  const contact=wt([[ro(S.avg||S.battingAverage,.200,.235,.268,.315),.35],[bab_s,.25],[ri(S.k_pct,9,17,24.5,36),.40]]);
+  const overall=wt([[power,.30],[obp_bb,.22],[speed,.12],[truev,.28],[contact,.08]]);
+  return{overall:Math.round(Math.min(99,Math.max(1,overall||50))),breakdown:{power,obp_bb,speed,true_v:truev,contact}};
+}
+function scorePitcher(S,gameLog){
+  const ew=wt([[ri(S.era,1.9,2.9,4.1,5.9),.52],[ri(S.whip,.82,1.07,1.33,1.62),.48]]);
+  const bab_p=(()=>{const b=nv(S.babip);return b===null?null:b<=.260?82:b<=.295?68:b<=.325?52:b<=.360?36:18})();
+  const peri=wt([[ri(S.fip,1.9,2.9,3.9,5.4),.28],[ri(S.xfip,1.9,2.9,3.9,5.4),.28],[ri(S.xera,1.9,2.9,3.9,5.4),.22],[bab_p,.12],[ro(S.lob_pct,57,68,77,88),.10]]);
+  const ko=wt([[ro(S.k9||S.strikeoutsPer9Inn,5,7.5,10,13.5),.52],[ro(S.k_pct||S.k_percent,13,19.5,27,35),.48]]);
+  const cmd=wt([[ri(S.bb9||S.walksPer9Inn,1.4,2.4,3.5,5.0),.30],[ri(S.bb_pct||S.bb_percent,3.5,6.5,10,15),.32],[ro(S.kbb_pct,3,10,18,28),.26],[ro(S.gb_pct,28,37,47,58),.12]]);
+  const hasStuff=S.stuff_plus!==null&&S.stuff_plus!==undefined;
+  const stuff=wt([[ro(S.stuff_plus,83,94,110,132),.42],[ro(S.location_plus,83,93,108,126),.28],[ro(S.pitching_plus,83,93,110,132),.30]]);
+  const isSP=(nv(S.gamesStarted)||0)>=5;
+  const wkld=isSP?wt([[ro(S.qualityStarts,0,3,10,20),.42],[ro(S.inningsPitched,12,40,110,185),.32],[ro(S.nsvh,-5,0,10,30),.26]]):wt([[ro(S.inningsPitched,12,40,110,185),.30],[ro(S.nsvh,-5,0,10,30),.70]]);
+  const sw=hasStuff?.11:0,pw=.20+(hasStuff?0:.11);
+  const overall=wt([[ew,.25],[peri,pw],[ko,.18],[cmd,.16],[stuff,sw],[wkld,.10]]);
+  let qsPace=null;
+  if(gameLog&&gameLog.length>0){const starts=gameLog.filter(g=>nv(g.stat?.gamesStarted)>=1||nv(g.stat?.inningsPitched)>=4);if(starts.length){const qs=starts.filter(g=>{const ip=nv(g.stat?.inningsPitched),er=nv(g.stat?.earnedRuns);return ip!==null&&er!==null&&ip>=6&&er<=3;});qsPace=Math.round(qs.length/starts.length*100);}}
+  return{overall:Math.round(Math.min(99,Math.max(1,overall||50))),qsPace,breakdown:{era_whip:ew,peripherals:peri,strikeouts:ko,command:cmd,stuff:hasStuff?stuff:null,workload:wkld}};
+}
+
+// ═══════════════════════════════════════════════════════
+// NOTES
+// ═══════════════════════════════════════════════════════
+function buildNotes(type,score,S,gameLog,qsPace){
+  const str=[],ris=[],reg=[],tips=[];
+  if(type==='batter'){
+    const hr=nv(S.homeRuns),obp=nv(S.obp),nsb=nv(S.nsb),xw=nv(S.xwoba||S.xwOBA),w=nv(S.woba||S.wOBA),kp=nv(S.k_pct),bbp=nv(S.bb_pct),bab=nv(S.babip),barrel=nv(S.barrel_batted_rate),ev=nv(S.exit_velocity_avg||S.EV),wrc=nv(S.wRC_plus||S.wrc_plus),slg=nv(S.slg||S.sluggingPercentage),iso=nv(S.iso);
+    if(hr>=28)str.push(`elite HR pace (${hr})`);else if(hr>=20)str.push(`solid HR production (${hr})`);
+    if(obp>=.380)str.push(`elite OBP ${obp.toFixed(3)} anchors OBP category`);
+    if(nsb>=15)str.push(`stolen base weapon (NSB +${nsb})`);
+    if(barrel>=13)str.push(`Barrel% ${barrel.toFixed(1)}% projects elite power sustainability`);
+    if(ev>=92.5)str.push(`hard contact (EV ${ev.toFixed(1)} mph)`);
+    if(bbp>=13)str.push(`walk rate ${bbp.toFixed(1)}% boosts OBP and BB category`);
+    if(wrc>=140)str.push(`wRC+ ${wrc} — top-tier overall hitter`);
+    if(kp>=29)ris.push(`high K% ${kp.toFixed(1)}% hurts AVG`);
+    if(nsb<0)ris.push(`negative NSB (${nsb}) hurts stolen base category`);
+    if(obp<.295)ris.push(`below-average OBP ${obp.toFixed(3)}`);
+    if(xw!==null&&w!==null){const d=xw-w;if(d>=.030)reg.push(`xwOBA ${xw.toFixed(3)} >> wOBA ${w.toFixed(3)} — positive regression expected`);else if(d<=-0.030)reg.push(`wOBA ${w.toFixed(3)} >> xwOBA ${xw.toFixed(3)} — may regress`);}
+    if(bab>=.365)reg.push(`BABIP ${bab.toFixed(3)} unsustainably high — AVG drop likely`);
+    if(bab<=.248)reg.push(`BABIP ${bab.toFixed(3)} unusually low — positive regression ahead`);
+    if(slg>=.500)tips.push(`elite SLG ${slg.toFixed(3)}`);
+    if(iso>=.220)tips.push(`ISO ${iso.toFixed(3)} projects 35+ HR pace`);
+  } else {
+    const era=nv(S.era),whip=nv(S.whip),fip=nv(S.fip),xfip=nv(S.xfip),xera=nv(S.xera),k9=nv(S.k9||S.strikeoutsPer9Inn),kp=nv(S.k_pct||S.k_percent),bbp=nv(S.bb_pct||S.bb_percent),kbb=nv(S.kbb_pct),bab=nv(S.babip),lob=nv(S.lob_pct),gb=nv(S.gb_pct),stf=nv(S.stuff_plus),ip=nv(S.inningsPitched),qs=nv(S.qualityStarts),nsvh=nv(S.nsvh),hr9=nv(S.hr9||S.homeRunsPer9);
+    if(era<=3.0)str.push(`elite ERA ${era.toFixed(2)}`);if(whip<=1.10)str.push(`excellent WHIP ${whip.toFixed(2)}`);
+    if(k9>=11)str.push(`dominant K/9 ${k9.toFixed(1)}`);if(kp>=29)str.push(`K% ${kp.toFixed(1)}% elite strikeout profile`);
+    if(stf>=112)str.push(`Stuff+ ${Math.round(stf)} — elite raw arsenal`);
+    if(qs>=10)str.push(`${qs} QS — reliable for QS category`);
+    if(nsvh>=8)str.push(`NSVH +${nsvh} for saves+holds`);
+    if(gb>=50)str.push(`GB% ${gb.toFixed(1)}% limits HR`);
+    if(kbb>=18)str.push(`K-BB% ${kbb.toFixed(1)}% dominant two-way`);
+    if(bbp>=10)ris.push(`BB% ${bbp.toFixed(1)}% inflates WHIP`);
+    if(hr9>=1.5)ris.push(`HR/9 ${hr9.toFixed(2)} — HR vulnerable`);
+    if(lob<=65)ris.push(`LOB% ${lob.toFixed(1)}% — struggling to strand runners`);
+    if(fip!==null&&era!==null){const d=fip-era;if(d>=.70)reg.push(`FIP ${fip.toFixed(2)} >> ERA ${era.toFixed(2)} — regression likely`);else if(d<=-0.70)reg.push(`ERA ${era.toFixed(2)} >> FIP ${fip.toFixed(2)} — ERA should improve`);}
+    if(xera!==null&&era!==null&&Math.abs(xera-era)>=.60){if(xera>era)reg.push(`xERA ${xera.toFixed(2)} > ERA — Statcast flags regression`);else reg.push(`xERA ${xera.toFixed(2)} < ERA — Statcast confirms upside`);}
+    if(bab<=.255)reg.push(`BABIP ${bab.toFixed(3)} very low — ERA may rise`);
+    if(bab>=.350)reg.push(`BABIP ${bab.toFixed(3)} high — ERA should improve`);
+    if(qsPace!==null)tips.push(`QS rate ${qsPace}% in recent starts`);
+    if(ip!==null&&ip/5.5*7<35)tips.push(`⚠ IP pace may not hit 35-IP weekly minimum`);
+    if(gameLog?.length>0){const l=gameLog[0],lip=nv(l.stat?.inningsPitched),ler=nv(l.stat?.earnedRuns),lp=nv(l.stat?.numberOfPitches);if(lip!==null&&ler!==null)tips.push(`Last outing: ${fmtIP(lip)} IP, ${Math.round(ler)} ER${lp?', '+Math.round(lp)+' pitches':''}${lip>=6&&ler<=3?' ✓QS':''}`);}
+  }
+  const all=[...str.map(s=>`<span class="tag str">▲ STRENGTH</span>${s}`),...ris.map(r=>`<span class="tag ris">▼ RISK</span>${r}`),...reg.map(r=>`<span class="tag reg">~ REGRESSION</span>${r}`),...tips.map(t=>`<span class="tag key">→ NOTE</span>${t}`)];
+  const rec=score>=80?'<strong>Start every week</strong> — prioritize in waivers/trades.':score>=68?'<strong>Start most weeks</strong> — solid multi-category contributor.':score>=54?'<strong>Matchup-dependent</strong> — check opponent/ballpark.':score>=40?'<strong>Streamer</strong> — spot start in weak weeks.':'<strong>Bench or drop</strong> — liabilities outweigh value.';
+  return all.length?`<div>${all.map(b=>`<div style="margin-bottom:4px">${b}</div>`).join('')}</div><div style="margin-top:8px;padding-top:7px;border-top:1px solid var(--bd)">${rec}</div>`:rec;
+}
+
+// ═══════════════════════════════════════════════════════
+// MAIN ASSEMBLER
+// ═══════════════════════════════════════════════════════
+function setLog(el,steps){if(!el)return;el.innerHTML=`<div class="plog">${steps.map(([ic,tx,st])=>`<div class="step ${st}"><span style="width:13px;text-align:center;flex-shrink:0">${ic}</span>${tx}</div>`).join('')}</div>`;}
+
+async function fetchAndBuild(name,typeHint,season,logEl){
+  const steps=[['⏳','Searching MLB database…','act'],['·','Season stats (MLB Stats API)…','pend'],['·','Position & game log data…','pend'],['·','Statcast (Baseball Savant)…','pend'],['·','Calculating advanced stats…','pend']];
+  setLog(logEl,steps);
+  const person=await findPlayer(name);const id=person.id;
+  const pos=(person.primaryPosition?.abbreviation||'').toUpperCase();const posName=person.primaryPosition?.name||'';
+  let type=typeHint;if(type==='auto')type=(pos==='SP'||pos==='RP'||pos==='P'||posName.toLowerCase().includes('pitch'))?'pitcher':'batter';
+  steps[0]=['✓',`Found: ${person.fullName} (${type}, ${season})`,'done'];steps[1]=['⏳','Season stats…','act'];setLog(logEl,steps);
+  const [hitStat,pitStat]=await Promise.all([type==='batter'?getSeasonStats(id,'hitting',season):Promise.resolve(null),type==='pitcher'?getSeasonStats(id,'pitching',season):Promise.resolve(null)]);
+  steps[1]=[hitStat||pitStat?'✓':'⚠','Season stats loaded','done'];steps[2]=['⏳','Position & game log…','act'];setLog(logEl,steps);
+  const [fieldingSplits,gameLog]=await Promise.all([type==='batter'?getFieldingStats(id,season):Promise.resolve([]),getGameLog(id,type==='pitcher'?'pitching':'hitting',season,7)]);
+  steps[2]=['✓','Position & game log loaded','done'];steps[3]=['⏳','Statcast (Baseball Savant)…','act'];setLog(logEl,steps);
+  let savRow=null,savPlus=null,savAdv=null;
+  if(type==='batter')savRow=await savBatter(id,season);
+  else[savPlus,savAdv]=await Promise.all([savPitchPlus(id,season),savPitchAdv(id,season)]);
+  const savOk=savRow||savPlus||savAdv;
+  steps[3]=[savOk?'✓':'⚠',savOk?'Statcast loaded':'Statcast unavailable (calculated stats shown)','done'];steps[4]=['⏳','Calculating…','act'];setLog(logEl,steps);
+  const raw=type==='batter'?(hitStat||{}):(pitStat||{});
+  const S={...raw,...(savRow||{}),...(savPlus||{}),...(savAdv||{})};
+  const calc=type==='batter'?calcBatterStats({...raw,...(savRow||{})}):calcPitcherStats({...raw,...(savAdv||{})});
+  Object.assign(S,calc);
+  // normalize field names
+  if(type==='batter'){S.woba=nv(S.woba)||calc.woba;S.xwoba=nv(S.xwoba);S.xba=nv(S.xba);S.xslg=nv(S.xslg);S.babip=nv(S.babip)||calc.babip;S.iso=nv(S.iso)||calc.iso;S.k_pct=nv(S.k_percent||S.k_pct)||calc.k_pct;S.bb_pct=nv(S.bb_percent||S.bb_pct)||calc.bb_pct;S.barrel_batted_rate=nv(S.barrel_batted_rate);S.hard_hit_percent=nv(S.hard_hit_percent);S.sprint_speed=nv(S.sprint_speed);S.exit_velocity_avg=nv(S.exit_velocity_avg);S.wRC_plus=nv(S.wRC_plus||S.wrc_plus);const sb2=nv(raw.stolenBases),cs=nv(raw.caughtStealing);S.nsb=(sb2!==null&&cs!==null)?sb2-cs:null;}
+  else{S.k9=nv(S.strikeoutsPer9Inn||S.p_k_per_9||S.k9);S.bb9=nv(S.walksPer9Inn||S.p_bb_per_9||S.bb9);S.hr9=nv(S.homeRunsPer9||S.p_hr_per_9||S.hr9);S.xera=nv(S.xera||S.p_xera);S.k_pct=S.k_pct||nv(S.p_k_percent||S.p_strikeout_percent);S.bb_pct=S.bb_pct||nv(S.p_walk_percent);S.kbb_pct=S.kbb_pct||nv(S.p_k_minus_p_bb);S.lob_pct=S.lob_pct||nv(S.p_lob_percent);S.gb_pct=S.gb_pct||nv(S.gb_rate);S.babip=S.babip||nv(S.p_babip);S.stuff_plus=nv(S.stuff_plus);S.location_plus=nv(S.location_plus);S.pitching_plus=nv(S.pitching_plus);}
+  const{overall,breakdown,qsPace}=type==='batter'?{...scoreBatter(S),qsPace:null}:scorePitcher(S,gameLog);
+  const tier=getTier(overall);const notes=buildNotes(type,overall,S,gameLog,qsPace);
+  steps[4]=['✓','Done','done'];setLog(logEl,steps);
+  return{id,name:person.fullName,team:person.currentTeam?.name||'—',teamAbbr:person.currentTeam?.abbreviation||'—',position:pos||'—',age:person.currentAge||'—',season,type,stats:S,fieldingSplits,gameLog,qsPace,fantasy_score:overall,fantasy_tier:tier,breakdown,fantasy_notes:notes};
+}
+
+// ═══════════════════════════════════════════════════════
+// RENDER SINGLE PLAYER CARD
+// ═══════════════════════════════════════════════════════
+function renderPlayer(d,addBtn=false){
+  const isP=d.type==='pitcher',av=isP?'p':'b',s=d.fantasy_score,sc2=scClass(s),S=d.stats;
+  const calcSet=new Set(isP?['fip','xfip','babip','k_pct','bb_pct','kbb_pct','gb_pct','lob_pct','nsvh']:['iso','nsb','babip','woba','k_pct','bb_pct']);
+  const bdims=isP?[['ERA/WHIP','era_whip'],['PERIPHERALS','peripherals'],['STRIKEOUTS','strikeouts'],['COMMAND','command'],['STUFF+','stuff'],['WORKLOAD','workload']]:[['POWER','power'],['OBP+WALKS','obp_bb'],['SPEED/NSB','speed'],['TRUE VALUE','true_v'],['CONTACT','contact']];
+  const bars=(d.breakdown?bdims:[[],[],[],[],[]]).map(([l,k])=>{const v=d.breakdown?.[k];if(v===null||v===undefined)return'';const col=barCol(v);return`<div class="sbar"><div class="sb-l">${l}</div><div class="sb-t"><div class="sb-f" style="width:${v}%;background:${col}"></div></div><div class="sb-v" style="color:${col}">${v}</div></div>`;}).join('');
+
+  // position breakdown
+  let posHtml='';
+  if(!isP&&d.fieldingSplits?.length>0){const rows=d.fieldingSplits.filter(s=>s.position&&(s.stat?.gamesPlayed||0)>0).sort((a,b)=>(b.stat?.gamesPlayed||0)-(a.stat?.gamesPlayed||0));if(rows.length)posHtml=`<div class="sec">Position Breakdown</div><table class="pos-table"><thead><tr><th>Pos</th><th>G</th><th>GS</th><th>Inn</th></tr></thead><tbody>${rows.map(r=>`<tr><td class="${r.position?.abbreviation?.toUpperCase()===d.position?'prim':''}">${r.position?.abbreviation||'—'}</td><td>${fmt(r.stat?.gamesPlayed,0)}</td><td>${fmt(r.stat?.gamesStarted,0)}</td><td>${fmtIP(r.stat?.innings)}</td></tr>`).join('')}</tbody></table>`;}
+
+  // game log
+  let glHtml='';
+  if(isP&&d.gameLog?.length>0){const rows=d.gameLog.filter(g=>nv(g.stat?.gamesStarted)>=1||nv(g.stat?.inningsPitched)>=3);const show=rows.length>0?rows:d.gameLog;glHtml=`<div class="sec">Recent Outings</div><table class="game-log"><thead><tr><th>Date</th><th>Opp</th><th>IP</th><th>ER</th><th>K</th><th>BB</th><th>H</th><th>Ptch</th><th>QS</th></tr></thead><tbody>${show.map(g=>{const st=g.stat||{};const ip=nv(st.inningsPitched),er=nv(st.earnedRuns),k=nv(st.strikeOuts),bb=nv(st.baseOnBalls),h=nv(st.hits),np=nv(st.numberOfPitches),isQS=ip!==null&&er!==null&&ip>=6&&er<=3;return`<tr><td>${(g.date||'').slice(5)}</td><td>${g.opponent?.abbreviation||g.team?.abbreviation||'—'}</td><td>${fmtIP(ip)}</td><td>${fmt(er,0)}</td><td>${fmt(k,0)}</td><td>${fmt(bb,0)}</td><td>${fmt(h,0)}</td><td class="${np!==null?(np>=100?'ph':'po'):''}">${fmt(np,0)}</td><td class="${isQS?'qs-y':'qs-n'}">${ip!==null&&er!==null?(isQS?'✓':'✗'):'—'}</td></tr>`;}).join('')}</tbody></table>${d.qsPace!==null?`<div style="font-size:9px;color:var(--tx2);margin-top:4px">QS rate recent starts: <strong style="color:${d.qsPace>=60?'var(--gr2)':d.qsPace>=40?'var(--am)':'#f87171'}">${d.qsPace}%</strong></div>`:''}`;
+  }
+
+  let statHtml=!isP?`
+  <div class="sec">Counting <span class="src">MLB Stats API</span></div><div class="sgrid">
+    ${sc('G',S.gamesPlayed,'g','batter',0)}${sc('PA',S.plateAppearances,'pa','batter',0)}${sc('HR',S.homeRuns,'hr','batter',0)}${sc('RBI',S.rbi,'rbi','batter',0)}${sc('BB',S.baseOnBalls,'bb','batter',0)}${sc('SB',S.stolenBases,'sb','batter',0)}${sc('CS',S.caughtStealing,'cs','batter',0)}${sc('NSB',S.nsb,'nsb','batter',0,true)}${sc('K',S.strikeOuts,'k','batter',0)}</div>
+  <div class="sec">Rate <span class="src">MLB Stats API</span></div><div class="sgrid">
+    ${sc('AVG',S.avg||S.battingAverage,'avg','batter',3)}${sc('OBP',S.obp,'obp','batter',3)}${sc('SLG',S.slg||S.sluggingPercentage,'slg','batter',3)}${sc('OPS',S.ops||S.onBasePlusSlugging,'ops','batter',3)}${sc('ISO',S.iso,'iso','batter',3,true)}${sc('K%',S.k_pct,'k_pct','batter',fmtP,true)}${sc('BB%',S.bb_pct,'bb_pct','batter',fmtP,true)}</div>
+  <div class="sec">True Value <span class="src">Savant + calc</span></div><div class="sgrid">
+    ${sc('BABIP',S.babip,'babip','batter',3,calcSet.has('babip'))}${sc('wOBA',S.woba,'woba','batter',3,calcSet.has('woba'))}${sc('xwOBA',S.xwoba,'xwoba','batter',3)}${sc('xBA',S.xba,'xba','batter',3)}${sc('xSLG',S.xslg,'xslg','batter',3)}${sc('wRC+',S.wRC_plus,'wrc','batter',0)}</div>
+  <div class="sec">Statcast <span class="src">Baseball Savant</span></div><div class="sgrid">
+    ${sc('EV mph',S.exit_velocity_avg,'ev','batter',v=>fmt(v,1))}${sc('Hard Hit%',S.hard_hit_percent,'hh','batter',fmtP)}${sc('Barrel%',S.barrel_batted_rate,'barrel','batter',fmtP)}${sc('Sprint Spd',S.sprint_speed,'spd','batter',v=>fmt(v,1))}</div>
+  ${posHtml}`:`
+  <div class="sec">Counting <span class="src">MLB Stats API</span></div><div class="sgrid">
+    ${sc('G',S.gamesPlayed,'g','pitcher',0)}${sc('GS',S.gamesStarted,'gs','pitcher',0)}${sc('IP',S.inningsPitched,'ip','pitcher',1)}${sc('W',S.wins,'w','pitcher',0)}${sc('L',S.losses,'l','pitcher',0)}${sc('QS',S.qualityStarts,'qs','pitcher',0)}${sc('SV',S.saves,'sv','pitcher',0)}${sc('HLD',S.holds,'hld','pitcher',0)}${sc('BS',S.blownSaves,'bs','pitcher',0)}${sc('NSVH',S.nsvh,'nsvh','pitcher',0,true)}${sc('TBF',S.battersFaced,'tbf','pitcher',0)}</div>
+  <div class="sec">Ratios <span class="src">MLB Stats API</span></div><div class="sgrid">
+    ${sc('ERA',S.era,'era','pitcher',2)}${sc('WHIP',S.whip,'whip','pitcher',2)}${sc('K/9',S.k9||S.strikeoutsPer9Inn,'k9','pitcher',1)}${sc('BB/9',S.bb9||S.walksPer9Inn,'bb9','pitcher',1)}${sc('HR/9',S.hr9||S.homeRunsPer9,'hr9','pitcher',1)}</div>
+  <div class="sec">ERA Indicators <span class="src">calc + Savant</span></div><div class="sgrid">
+    ${sc('FIP',S.fip,'fip','pitcher',2,true)}${sc('xFIP',S.xfip,'xfip','pitcher',2,true)}${sc('xERA',S.xera,'xera','pitcher',2)}${sc('BABIP',S.babip,'babip','pitcher',3,calcSet.has('babip'))}${sc('LOB%',S.lob_pct,'lob','pitcher',fmtP,true)}${sc('GB%',S.gb_pct,'gb','pitcher',fmtP,true)}</div>
+  <div class="sec">Rate Stats <span class="src">calc</span></div><div class="sgrid">
+    ${sc('K%',S.k_pct,'k_pct','pitcher',fmtP,true)}${sc('BB%',S.bb_pct,'bb_pct','pitcher',fmtP,true)}${sc('K-BB%',S.kbb_pct,'kbb','pitcher',fmtP,true)}</div>
+  <div class="sec">Statcast <span class="src">Baseball Savant</span></div><div class="sgrid">
+    ${sc('Stuff+',S.stuff_plus,'stuff_plus','pitcher',0)}${sc('Location+',S.location_plus,'loc_plus','pitcher',0)}${sc('Pitching+',S.pitching_plus,'pit_plus','pitcher',0)}</div>
+  ${glHtml}`;
+
+  const addBtnHtml=addBtn?`<button class="btn sec" style="font-size:10px;padding:4px 9px" onclick="addToCompare(window.__last)">+ Compare</button>`:'';
+  return`<div class="pcard"><div class="phdr"><div class="ava ${av}">${ini(d.name)}</div><div class="pinfo"><div class="pname">${d.name} ${addBtnHtml}</div><div class="pmeta"><span>${d.teamAbbr}</span><span class="pbadge ${av}">${d.position}</span><span>Age ${d.age}</span><span>${d.season}</span></div></div><div class="scw"><div class="scn ${sc2}">${s}</div><div class="sctier">${d.fantasy_tier}</div></div></div><div class="sbars">${bars}</div>${statHtml}<div class="ins-wrap"><div class="ins-title">Fantasy Analysis</div><div class="ins-block">${d.fantasy_notes}</div></div><div class="calc-note"><div class="calc-dot"></div>Purple "calc" = calculated from raw MLB data</div></div>`;
+}
+
+// ═══════════════════════════════════════════════════════
+// PERCENTILE CALCULATION
+// ═══════════════════════════════════════════════════════
+function calcPct(val,ref){
+  const v=nv(val);if(v===null)return null;
+  const{p5,p25,p50,p75,p95,hi}=ref;
+  // interpolate percentile
+  function interp(lo,hi2,plo,phi){return plo+(v-lo)/(hi2-lo)*(phi-plo);}
+  let pct;
+  if(hi){
+    if(v<=p5)pct=5*(v/p5);
+    else if(v<=p25)pct=interp(p5,p25,5,25);
+    else if(v<=p50)pct=interp(p25,p50,25,50);
+    else if(v<=p75)pct=interp(p50,p75,50,75);
+    else if(v<=p95)pct=interp(p75,p95,75,95);
+    else pct=95+Math.min(5,(v-p95)/(p95-p75)*5);
+  } else {
+    if(v>=p5)pct=5*(1-(v-p5)/p5*.5);
+    else if(v>=p25)pct=interp(p25,p5,25,5);
+    else if(v>=p50)pct=interp(p50,p25,50,25);
+    else if(v>=p75)pct=interp(p75,p50,75,50);
+    else if(v>=p95)pct=interp(p95,p75,95,75);
+    else pct=95+Math.min(5,(p95-v)/(p75-p95)*5);
+    // invert for lower=better
+    if(!hi){
+      if(v>=p5)pct=5;
+      else if(v>=p25)pct=interp(p25,p5,25,5);
+      else if(v>=p50)pct=interp(p50,p25,50,25);
+      else if(v>=p75)pct=interp(p75,p50,75,50);
+      else if(v>=p95)pct=interp(p95,p75,95,75);
+      else pct=95+Math.min(5,(p95-v)*2);
+    }
+  }
+  return Math.round(Math.max(1,Math.min(99,pct)));
+}
+
+// ═══════════════════════════════════════════════════════
+// RENDER BAR CHART (Savant-style)
+// ═══════════════════════════════════════════════════════
+function renderBarChart(players){
+  if(!players.length)return'';
+  const type=players[0].type; // assume same type for chart
+  const refs=PCT[type]||{};
+
+  // stat definitions for chart
+  const batStats=[
+    {key:'homeRuns',lbl:'HR',fmtFn:v=>fmt(v,0)},
+    {key:'obp',lbl:'OBP',fmtFn:v=>fmt(v,3)},
+    {key:'slg',lbl:'SLG',fmtFn:v=>fmt(v,3)},
+    {key:'iso',lbl:'ISO',fmtFn:v=>fmt(v,3)},
+    {key:'woba',lbl:'wOBA',fmtFn:v=>fmt(v,3)},
+    {key:'xwoba',lbl:'xwOBA',fmtFn:v=>fmt(v,3)},
+    {key:'k_pct',lbl:'K%',fmtFn:fmtP},
+    {key:'bb_pct',lbl:'BB%',fmtFn:fmtP},
+    {key:'babip',lbl:'BABIP',fmtFn:v=>fmt(v,3)},
+    {key:'exit_velocity_avg',lbl:'Exit Vel',fmtFn:v=>fmt(v,1)},
+    {key:'hard_hit_percent',lbl:'Hard Hit%',fmtFn:fmtP},
+    {key:'barrel_batted_rate',lbl:'Barrel%',fmtFn:fmtP},
+    {key:'sprint_speed',lbl:'Sprint Spd',fmtFn:v=>fmt(v,1)},
+    {key:'nsb',lbl:'NSB',fmtFn:v=>fmt(v,0)},
+  ];
+  const pitStats=[
+    {key:'era',lbl:'ERA',fmtFn:v=>fmt(v,2)},
+    {key:'whip',lbl:'WHIP',fmtFn:v=>fmt(v,2)},
+    {key:'strikeoutsPer9Inn',lbl:'K/9',fmtFn:v=>fmt(v,1)},
+    {key:'fip',lbl:'FIP',fmtFn:v=>fmt(v,2)},
+    {key:'xfip',lbl:'xFIP',fmtFn:v=>fmt(v,2)},
+    {key:'xera',lbl:'xERA',fmtFn:v=>fmt(v,2)},
+    {key:'k_pct',lbl:'K%',fmtFn:fmtP},
+    {key:'bb_pct',lbl:'BB%',fmtFn:fmtP},
+    {key:'kbb_pct',lbl:'K-BB%',fmtFn:fmtP},
+    {key:'babip',lbl:'BABIP',fmtFn:v=>fmt(v,3)},
+    {key:'gb_pct',lbl:'GB%',fmtFn:fmtP},
+    {key:'lob_pct',lbl:'LOB%',fmtFn:fmtP},
+    {key:'stuff_plus',lbl:'Stuff+',fmtFn:v=>fmt(v,0)},
+  ];
+  const stats=type==='batter'?batStats:pitStats;
+
+  // legend
+  const legend=`<div class="chart-legend">${players.map((p,i)=>`<div class="legend-item"><div class="legend-dot" style="background:${SLOT_COLORS[i]}"></div><span style="color:${SLOT_COLORS[i]}">${p.name.split(' ').pop()}</span> <span style="color:var(--tx3)">${p.season}</span></div>`).join('')}</div>`;
+
+  // bars
+  const barsHtml=stats.map(({key,lbl,fmtFn})=>{
+    const ref=refs[key];if(!ref)return'';
+    // check if any player has this stat
+    const anyVal=players.some(p=>nv(p.stats[key])!==null);if(!anyVal)return'';
+    const markers=players.map((p,i)=>{
+      const v=nv(p.stats[key]);if(v===null)return'';
+      const pct=calcPct(v,ref);if(pct===null)return'';
+      const col=SLOT_COLORS[i];
+      const idx=i+1;
+      return`<div class="bar-marker" style="left:${pct}%;background:${col}" title="${p.name.split(' ').pop()} ${p.season}: ${fmtFn(v)} (${pct}th pct)">
+        <div class="bar-tooltip">${p.name.split(' ').pop()} '${String(p.season).slice(2)}: ${fmtFn(v)} · ${pct}th pct</div>
+      </div>`;
+    }).join('');
+    return`<div class="bar-row">
+      <div class="bar-label">${lbl}</div>
+      <div class="bar-area">
+        <div class="bar-track">
+          <div class="bar-zone-bad" style="width:25%"></div>
+          <div class="bar-zone-avg" style="left:25%;width:50%"></div>
+          <div class="bar-zone-good" style="left:75%;width:25%"></div>
+          <div class="bar-mid"></div>
+          ${markers}
+        </div>
+        <div class="bar-pct-labels"><span>0</span><span>25</span><span>50</span><span>75</span><span>100</span></div>
+      </div>
+    </div>`;
+  }).join('');
+
+  return`<div class="chart-wrap">
+    ${legend}
+    <div style="font-size:9px;color:var(--tx3);margin-bottom:10px;display:flex;gap:12px">
+      <span style="display:flex;align-items:center;gap:4px"><span style="width:10px;height:8px;background:rgba(239,68,68,.15);border-radius:2px;display:inline-block"></span>Bottom 25%</span>
+      <span style="display:flex;align-items:center;gap:4px"><span style="width:10px;height:8px;background:rgba(245,158,11,.1);display:inline-block"></span>Middle 50%</span>
+      <span style="display:flex;align-items:center;gap:4px"><span style="width:10px;height:8px;background:rgba(34,197,94,.12);border-radius:2px;display:inline-block"></span>Top 25%</span>
+    </div>
+    <div class="chart-section">${barsHtml}</div>
+    <div style="font-size:9px;color:var(--tx3);margin-top:8px">Percentile baselines from 2024–25 MLB qualified ${type==='pitcher'?'starters/relievers':'batters'}. Hover markers for details.</div>
+  </div>`;
+}
+
+// ═══════════════════════════════════════════════════════
+// COMPARE RENDER
+// ═══════════════════════════════════════════════════════
+function renderCompare(){
+  const players=filledSlots();if(players.length<2)return;
+  const isP=players.every(p=>p.type==='pitcher');
+  const isB=players.every(p=>p.type==='batter');
+  const mixed=!isP&&!isB;
+
+  // header cards
+  const headerHtml=`<div class="cheader">${players.map((p,i)=>{const sc2=scClass(p.fantasy_score);return`<div class="chcard" style="border-left:3px solid ${SLOT_COLORS[i]}"><div class="chname">${p.name}</div><div class="chmeta">${p.teamAbbr} · ${p.position} · ${p.season}</div><div class="chscore ${sc2}">${p.fantasy_score} <span style="font-size:10px;font-weight:500;color:var(--tx2)">${p.fantasy_tier}</span></div></div>`;}).join('')}</div>`;
+
+  // best score
+  const best=players.reduce((a,b)=>b.fantasy_score>a.fantasy_score?b:a);
+  const winnerHtml=`<div style="font-size:11px;color:var(--tx2);margin-bottom:10px">⚡ <strong style="color:${SLOT_COLORS[players.indexOf(best)]}">${best.name}</strong> (${best.season}) scores highest for your league.</div>`;
+
+  // compare table
+  function crow(lbl,getV,lower=false,fmtFn=null,isCalc=false){
+    const vals=players.map(p=>nv(getV(p.stats)));
+    const valid=vals.filter(v=>v!==null);if(!valid.length)return'';
+    const best2=lower?Math.min(...valid):Math.max(...valid);
+    const d=v=>typeof fmtFn==='function'?fmtFn(v):fmt(v,3);
+    const cells=vals.map((v,i)=>{const isBest=v!==null&&v===best2&&valid.length>1;return`<td class="${isBest?'better':''}" style="${isBest?`color:${SLOT_COLORS[i]};font-weight:700`:''}">${d(v)}</td>`;}).join('');
+    return`<tr><td class="sn">${lbl}${isCalc?'<span style="color:var(--pu);font-size:8px;margin-left:2px">●</span>':''}</td>${cells}</tr>`;
+  }
+  function secrow(l){return`<tr class="secrow"><td colspan="${players.length+1}">${l}</td></tr>`;}
+  const headers=players.map((_,i)=>`<th style="color:${SLOT_COLORS[i]}">${players[i].name.split(' ').pop()} '${String(players[i].season).slice(2)}</th>`).join('');
+
+  let rows='';
+  if(isB||mixed){
+    rows+=secrow('League Scoring Categories');
+    rows+=crow('HR',s=>s.homeRuns,false,v=>fmt(v,0));
+    rows+=crow('RBI',s=>s.rbi,false,v=>fmt(v,0));
+    rows+=crow('BB',s=>s.baseOnBalls,false,v=>fmt(v,0));
+    rows+=crow('OBP',s=>s.obp);rows+=crow('SLG',s=>s.slg||s.sluggingPercentage);
+    rows+=crow('NSB',s=>s.nsb,false,v=>fmt(v,0),true);
+    rows+=secrow('Rate Stats');
+    rows+=crow('AVG',s=>s.avg||s.battingAverage);rows+=crow('OPS',s=>s.ops||s.onBasePlusSlugging);
+    rows+=crow('ISO',s=>s.iso,false,null,true);
+    rows+=crow('K%',s=>s.k_pct,true,fmtP,true);rows+=crow('BB%',s=>s.bb_pct,false,fmtP,true);
+    rows+=secrow('True Value / Statcast');
+    rows+=crow('BABIP',s=>s.babip,false,null,true);rows+=crow('wOBA',s=>s.woba,false,null,true);
+    rows+=crow('xwOBA',s=>s.xwoba);rows+=crow('xBA',s=>s.xba);rows+=crow('xSLG',s=>s.xslg);
+    rows+=crow('wRC+',s=>s.wRC_plus||s.wrc_plus,false,v=>fmt(v,0));
+    rows+=crow('EV mph',s=>s.exit_velocity_avg,false,v=>fmt(v,1));
+    rows+=crow('Hard Hit%',s=>s.hard_hit_percent,false,fmtP);
+    rows+=crow('Barrel%',s=>s.barrel_batted_rate,false,fmtP);
+    rows+=crow('Sprint Spd',s=>s.sprint_speed,false,v=>fmt(v,1));
+  }
+  if(isP||mixed){
+    rows+=secrow('League Scoring Categories');
+    rows+=crow('ERA',s=>s.era,true,v=>fmt(v,2));rows+=crow('WHIP',s=>s.whip,true,v=>fmt(v,2));
+    rows+=crow('K/9',s=>s.k9||s.strikeoutsPer9Inn,false,v=>fmt(v,1));
+    rows+=crow('QS',s=>s.qualityStarts,false,v=>fmt(v,0));rows+=crow('SV',s=>s.saves,false,v=>fmt(v,0));
+    rows+=crow('NSVH',s=>s.nsvh,false,v=>fmt(v,0),true);rows+=crow('IP',s=>s.inningsPitched,false,v=>fmt(v,1));
+    rows+=secrow('ERA Indicators');
+    rows+=crow('FIP',s=>s.fip,true,v=>fmt(v,2),true);rows+=crow('xFIP',s=>s.xfip,true,v=>fmt(v,2),true);
+    rows+=crow('xERA',s=>s.xera,true,v=>fmt(v,2));rows+=crow('BABIP',s=>s.babip,true,null,true);
+    rows+=crow('LOB%',s=>s.lob_pct,false,fmtP,true);rows+=crow('GB%',s=>s.gb_pct,false,fmtP,true);
+    rows+=secrow('Rate Stats');
+    rows+=crow('K%',s=>s.k_pct,false,fmtP,true);rows+=crow('BB%',s=>s.bb_pct,true,fmtP,true);
+    rows+=crow('K-BB%',s=>s.kbb_pct,false,fmtP,true);
+    rows+=crow('BB/9',s=>s.bb9||s.walksPer9Inn,true,v=>fmt(v,1));rows+=crow('HR/9',s=>s.hr9||s.homeRunsPer9,true,v=>fmt(v,1));
+    rows+=secrow('Statcast');
+    rows+=crow('Stuff+',s=>s.stuff_plus,false,v=>fmt(v,0));rows+=crow('Location+',s=>s.location_plus,false,v=>fmt(v,0));rows+=crow('Pitching+',s=>s.pitching_plus,false,v=>fmt(v,0));
+  }
+
+  const tableHtml=`<div class="ctable-wrap"><table class="ctable"><thead><tr><th class="sn-h">Stat</th>${headers}</tr></thead><tbody>${rows}</tbody></table></div>`;
+
+  // analysis blocks
+  const analysisHtml=`<div class="pcard" style="margin-top:11px"><div class="ins-title">Fantasy Analysis</div>${players.map((p,i)=>`<div class="ins-block" style="border-left-color:${SLOT_COLORS[i]};margin-bottom:7px"><strong style="color:${SLOT_COLORS[i]}">${p.name} '${String(p.season).slice(2)}:</strong> ${p.fantasy_notes}</div>`).join('')}</div>`;
+
+  const mixedNote=mixed?`<div class="err" style="margin-bottom:10px;font-size:10px">Mixed pitcher/batter comparison — only relevant stats shown per player type.</div>`:'';
+
+  document.getElementById('compare-area').innerHTML=`
+    ${headerHtml}${winnerHtml}
+    <div class="cview-tabs">
+      <button class="cview-tab ${compareView==='table'?'active':''}" onclick="setCView('table')">📋 Table</button>
+      <button class="cview-tab ${compareView==='chart'?'active':''}" onclick="setCView('chart')">📊 Bar Chart</button>
+    </div>
+    ${mixedNote}
+    <div id="cview-table" style="display:${compareView==='table'?'':'none'}">
+      <div class="pcard" style="padding:0;overflow:hidden">${tableHtml}</div>
+      <div style="font-size:9px;color:var(--tx3);margin:5px 0 10px;display:flex;align-items:center;gap:4px"><div style="width:6px;height:6px;border-radius:50%;background:var(--pu)"></div>Purple dot = calculated stat</div>
+      ${analysisHtml}
+    </div>
+    <div id="cview-chart" style="display:${compareView==='chart'?'':'none'}">
+      <div class="pcard">${renderBarChart(players)}</div>
+      ${analysisHtml}
+    </div>`;
+}
+
+function setCView(v){
+  compareView=v;
+  document.querySelectorAll('.cview-tab').forEach((el,i)=>el.classList.toggle('active',['table','chart'][i]===v));
+  document.getElementById('cview-table').style.display=v==='table'?'':'none';
+  document.getElementById('cview-chart').style.display=v==='chart'?'':'none';
+}
+
+// ═══════════════════════════════════════════════════════
+// SLOT UI
+// ═══════════════════════════════════════════════════════
+function refreshSlots(){
+  const grid=document.getElementById('cslots-grid');
+  grid.innerHTML=slots.map((p,i)=>{
+    if(p){return`<div class="slot filled" style="border-color:${SLOT_COLORS[i]};border-left:3px solid ${SLOT_COLORS[i]}"><div class="slot-swatch" style="background:${SLOT_COLORS[i]}"></div><div style="flex:1;min-width:0"><div class="slot-name">${p.name}</div><div class="slot-sub">${p.teamAbbr} · ${p.position} · ${p.season}</div></div><button class="btn del" style="font-size:9px;padding:3px 7px;flex-shrink:0" onclick="clearSlot(${i})">✕</button></div>`;}
+    else if(i===filledSlots().length){return`<div class="slot" onclick="openSlot(${i})"><span style="font-size:18px">＋</span><span>Add Player ${i+1}</span></div>`;}
+    else{return`<div class="slot" style="opacity:.3;cursor:default"><span style="font-size:14px">—</span></div>`;}
+  }).join('');
+}
+
+function openSlot(i){
+  activeSlot=i;
+  document.getElementById('slot-row').style.display='flex';
+  document.getElementById('slot-input').focus();
+}
+function closeSlot(){activeSlot=null;document.getElementById('slot-row').style.display='none';document.getElementById('slot-input').value='';}
+function clearSlot(i){slots[i]=null;// compact slots
+  const filled=slots.filter(s=>s!==null);slots=Array(MAX_SLOTS).fill(null);filled.forEach((p,j)=>slots[j]=p);
+  refreshSlots();
+  if(filledSlots().length>=2)renderCompare();
+  else document.getElementById('compare-area').innerHTML=`<div class="empty"><div class="ic">⚖️</div>Add 2–6 players above to compare</div>`;
+}
+
+function addToCompare(d){
+  const i=slots.findIndex(s=>s===null);if(i<0){alert('Maximum 6 players reached. Remove a player first.');return;}
+  slots[i]=d;refreshSlots();switchTab('compare');
+  if(filledSlots().length>=2)renderCompare();
+}
+
+async function doSlotSearch(){
+  const name=document.getElementById('slot-input').value.trim();if(!name||activeSlot===null)return;
+  const type=document.getElementById('slot-type').value,year=document.getElementById('slot-year').value;
+  const el=document.getElementById('compare-area');
+  el.innerHTML=`<div class="loading"><div class="spin"></div>Fetching ${name}…</div><div id="sprog"></div>`;
+  try{
+    const d=await fetchAndBuild(name,type,year,document.getElementById('sprog'));
+    slots[activeSlot]=d;closeSlot();refreshSlots();
+    if(filledSlots().length>=2)renderCompare();
+    else el.innerHTML=`<div class="empty"><div class="ic">✅</div>Player added — add more players to compare (up to 6)</div>`;
+  }catch(e){el.innerHTML=`<div class="err"><strong>Error:</strong> ${e.message}</div>`;}
+}
+
+// ═══════════════════════════════════════════════════════
+// SEARCH TAB
+// ═══════════════════════════════════════════════════════
+async function doSearch(){
+  const name=document.getElementById('si').value.trim();if(!name)return;
+  const type=document.getElementById('st').value,year=document.getElementById('sy').value;
+  const el=document.getElementById('sr');
+  el.innerHTML=`<div class="loading"><div class="spin"></div>Searching…</div><div id="prog"></div>`;
+  try{
+    const d=await fetchAndBuild(name,type,year,document.getElementById('prog'));
+    window.__last=d;el.innerHTML=renderPlayer(d,true);
+  }catch(e){
+    el.innerHTML=`<div class="err"><strong>Error:</strong> ${e.message}<br><br>Tips: check spelling · try "LastName FirstName" · if early 2026 or 2021, some data may not exist</div>`;
+  }
+}
+
+// INIT
+refreshSlots();
+</script>
+</body>
+</html>
